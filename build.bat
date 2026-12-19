@@ -1,0 +1,12 @@
+@echo off
+rem ------------------------------------------------------
+rem reishou-bot 一括ビルド: 依存解決 → ビルド → 単体テスト
+rem ------------------------------------------------------
+setlocal
+cd /d %~dp0
+call npm install
+if errorlevel 1 exit /b %errorlevel%
+call npm test
+if errorlevel 1 exit /b %errorlevel%
+echo ビルドとテストが完了しました。起動: npm start (.env が必要です)
+endlocal

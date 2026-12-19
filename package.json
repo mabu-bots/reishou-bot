@@ -1,0 +1,36 @@
+{
+  "dependencies": {
+    "discord.js": "^14.25.1"
+  },
+  "description": "自分の発言の冷笑度をセルフチェックする Discord Bot",
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.9.3",
+    "prettier": "3.10.3"
+  },
+  "engines": {
+    "node": ">=22 <27"
+  },
+  "main": "dist/src/index.js",
+  "name": "reishou-bot",
+  "private": true,
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node --env-file=.env dist/src/index.js",
+    "test": "npm run build && node --test dist/tests/*.test.js",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "type": "module",
+  "version": "1.0.0",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mabu-bots/reishou-bot.git"
+  },
+  "bugs": {
+    "url": "https://github.com/mabu-bots/reishou-bot/issues"
+  },
+  "homepage": "https://github.com/mabu-bots/reishou-bot#readme"
+}
