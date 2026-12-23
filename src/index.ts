@@ -1,4 +1,3 @@
-// ============================================================
 // 🏁 エントリポイント
 // 📝 役割は 3 つだけ: コマンド登録、スラッシュコマンドの処理、そして
 // 「本人通知」。メッセージへの公開の反応 (リアクション・返信) はしない。
@@ -12,7 +11,6 @@
 //
 // 🔑 メッセージ本文を読むため Message Content Intent (特権) が必要。
 // 本文は判定にのみ使い、保存も転送もしない。
-// ============================================================
 import {
   ActionRowBuilder,
   ActivityType,
@@ -41,17 +39,13 @@ const client = new Client({
     GatewayIntentBits.GuildMessages,
     GatewayIntentBits.MessageContent,
   ],
-  // ---------------------------------------
   // 📣 Bot の送信でメンションを発火させない
-  // ---------------------------------------
   allowedMentions: { parse: [] },
 });
 
 attachReadyWatchdog(client);
 
-// ------------------------
 // 🚀 コマンド登録 (起動時)
-// ------------------------
 async function registerCommands(): Promise<void> {
   const rest = new REST({ version: "10" }).setToken(config.token);
   if (config.guildId) {
@@ -65,11 +59,9 @@ async function registerCommands(): Promise<void> {
   }
 }
 
-// -----------------------------------------------------------
 // 📩 本人通知のクールダウン
 // ⏱️ 同一ユーザーへの DM が続くと負担になるため間隔を空ける。
 // この Map はメモリ上だけに置き、永続化しない。
-// -----------------------------------------------------------
 export const NOTIFY_COOLDOWN_MS = 10 * 60_000;
 const lastNotifyAt = new Map<string, number>();
 
@@ -78,32 +70,22 @@ export function shouldNotify(key: string, now: number): boolean {
   return last === undefined || now - last >= NOTIFY_COOLDOWN_MS;
 }
 
-// ------------------------------------------------------------
 // 🔘 誤判定申告ボタンの customId の接頭辞 (reishou-fp:<guildId>)
-// ------------------------------------------------------------
 export const FALSE_POSITIVE_PREFIX = "reishou-fp:";
 
-// ----------------------------------------
 // 📩 投稿 1 件に対する本人通知の判定と送信
-// ----------------------------------------
 async function handleMessage(message: Message): Promise<void> {
   if (message.author.bot) return;
   if (!message.guildId) return;
   const content = message.content?.trim();
   if (!content) return;
-  // ----------------------
-  // URL のみの投稿は対象外
-  // ----------------------
+  // 📨 URL のみの投稿は対象外
   if (/^https?:\/\/\S+$/.test(content)) return;
 
   const cfg = store.configFor(message.guildId);
-  // ----------------------------
-  // 無効なサーバーでは何もしない
-  // ----------------------------
+  // 📌 無効なサーバーでは何もしない
   if (!cfg.selfNotify) return;
-  // ------------------
-  // 本人の離脱を尊重
-  // ------------------
+  // 📌 本人の離脱を尊重
   if (store.isOptedOut(message.guildId, message.author.id)) return;
 
   const customs = store
@@ -112,9 +94,7 @@ async function handleMessage(message: Message): Promise<void> {
   const result = analyze(content, customs);
   if (result.score < cfg.threshold) return;
 
-  // ------------------------------------------------------------
   // 📊 残すのはサーバー全体の匿名集計だけ (誰の投稿かは記録しない)
-  // ------------------------------------------------------------
   store.recordAggregate(message.guildId, result.score);
   logExecution({
     cmd: "self-notify",
@@ -146,17 +126,13 @@ async function handleMessage(message: Message): Promise<void> {
     "",
     "通知が不要な場合は /reishou-optout でいつでも止められます。",
   ].join("\n");
-  // ------------------------------------------------------------
   // 📪 DM が閉じられている場合はそこで終わる。公開先へは出さない
-  // ------------------------------------------------------------
   await message.author
     .send({ content: dmText, components: [row], allowedMentions: { parse: [] } })
     .catch(() => undefined);
 }
 
-// ------------------
-// ▶️ イベント配線
-// ------------------
+// 🎯 ▶️ イベント配線
 client.once(Events.ClientReady, (c) => {
   const applyPresence = () => {
     c.user?.setActivity(`/reishou-check | ${Math.max(0, Math.round(c.ws.ping))}ms`, {
@@ -175,9 +151,7 @@ client.on(Events.MessageCreate, (message) => {
 });
 
 client.on(Events.InteractionCreate, async (interaction) => {
-  // ---------------------------------
   // 🔘 本人通知 DM の誤判定申告ボタン
-  // ---------------------------------
   if (interaction.isButton() && interaction.customId.startsWith(FALSE_POSITIVE_PREFIX)) {
     const guildId = interaction.customId.slice(FALSE_POSITIVE_PREFIX.length);
     try {
@@ -234,9 +208,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
   }
 });
 
-// ------------------------------------------------------------
 // 🚀 登録が失敗してもログインは続行する (登録とログインは分離)
-// ------------------------------------------------------------
 try {
   await registerCommands();
 } catch (err) {

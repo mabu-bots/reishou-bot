@@ -2,10 +2,8 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { analyze, formatDetection, levelForScore } from "../src/detector.js";
 
-// ------------------------------------------------------------
 // 📌 ゴールデン: README の「判定例 (実測)」の表をそのまま固定する。
 // ルールや重みを変えたら、ここが落ちて表との乖離に気付ける。
-// ------------------------------------------------------------
 describe("analyze: README の判定例 (ゴールデン)", () => {
   const cases: { text: string; score: number; level: string; label: string }[] = [
     { text: "はいはい、すごいすごい笑", score: 84, level: "high", label: "大冷笑" },

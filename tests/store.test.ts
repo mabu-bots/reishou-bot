@@ -64,9 +64,7 @@ describe("Store: オプトアウト", () => {
     const s = new Store(path);
     assert.equal(s.isOptedOut("g1", "u1"), false);
     assert.equal(s.addOptOut("g1", "u1"), true);
-    // ------------------
-    // 二重追加なし
-    // ------------------
+    // 📌 二重追加なし
     assert.equal(s.addOptOut("g1", "u1"), false);
     assert.equal(s.isOptedOut("g1", "u1"), true);
     assert.equal(s.isOptedOut("g1", "u2"), false);
@@ -97,9 +95,7 @@ describe("Store: v0.1.x 旧形式からの移行", () => {
     const s = new Store(path);
     assert.equal(s.configFor("g1").selfNotify, false);
     assert.equal(s.configFor("g1").threshold, 70);
-    // ------------------------
-    // 個人統計は状態に残らない
-    // ------------------------
+    // 🔄 個人統計は状態に残らない
     assert.equal(JSON.stringify(s.data).includes("u1"), false);
     assert.equal(s.aggregateFor("g1").count, 0);
   });
@@ -124,9 +120,7 @@ describe("Store: カスタム辞書", () => {
       addedAt: "2026-11-25T00:00:00.000Z",
     });
     assert.equal(a.id, "c1");
-    // ------------------
-    // 既定の重み
-    // ------------------
+    // 📌 既定の重み
     assert.equal(b.weight, 20);
     assert.equal(s.phrasesForGuild("g1").length, 2);
     assert.equal(s.removePhrase("g1", "例の件")?.id, "c1");

@@ -22,9 +22,7 @@ describe("commands: 構成", () => {
     const check = commandData.find((c) => c.name === "reishou-check");
     assert.ok(check);
     const options = (check as { options?: { name: string; type: number }[] }).options ?? [];
-    // ------------------------
-    // type 6 = USER オプション
-    // ------------------------
+    // ⚙️ type 6 = USER オプション
     assert.ok(!options.some((o) => o.type === 6));
   });
   it("辞書の追加・削除は ManageGuild が既定権限になっている", () => {

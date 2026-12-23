@@ -4,9 +4,7 @@ import { ReadyWatchdog } from "../src/watchdog.js";
 
 describe("ReadyWatchdog", () => {
   it("READY が来ないまま制限時間を超えたら期限切れになる", () => {
-    // ----------------------------------------------
-    // 計測はコンストラクタに渡した起動時刻から始まる
-    // ----------------------------------------------
+    // 🚀 計測はコンストラクタに渡した起動時刻から始まる
     const w = new ReadyWatchdog(1000);
     w.observe(false, 2000);
     assert.equal(w.isExpired(1000 + 119_999, 120_000), false);

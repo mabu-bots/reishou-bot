@@ -1,11 +1,9 @@
-// ============================================================
 // 💬 スラッシュコマンド定義とハンドラ
 // 📝 設計上の約束 (README「設計原則」):
 // - 結果は原則 ephemeral で、実行した本人にだけ見える。
 // - 他人を判定対象に指定するコマンドは置かない。ランキングや個人統計の
 // 表示もしない。
 // - 辞書の追加・削除はサーバー管理者だけ (サーバー全体の判定に効くため)。
-// ============================================================
 import {
   PermissionFlagsBits,
   SlashCommandBuilder,
@@ -14,32 +12,22 @@ import {
 import { analyze, formatDetection, MAX_CUSTOM_WEIGHT } from "./detector.js";
 import { MAX_CUSTOM_PHRASES_PER_GUILD, type Store } from "./store.js";
 
-// ---------------------------------
 // 📏 セルフチェック対象の最大文字数
-// ---------------------------------
 export const MAX_CHECK_TEXT_LENGTH = 500;
-// -------------------------
 // 📏 辞書の語句の最大文字数
-// -------------------------
 export const MAX_PHRASE_LENGTH = 30;
 
-// ------------------------------------------------------------
 // 🚫 辞書経由のメンション注入を防ぐ: メンション記法を含む語句は登録不可
-// ------------------------------------------------------------
 export function containsForbiddenMention(text: string): boolean {
   return text.includes("@everyone") || text.includes("@here") || text.includes("<@");
 }
 
-// ------------------------------------------------
 // 🔐 サーバー管理権限 (ManageGuild) を持っているか
-// ------------------------------------------------
 function canManageGuild(interaction: ChatInputCommandInteraction): boolean {
   return interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild) ?? false;
 }
 
-// ------------------
 // 📋 コマンド定義
-// ------------------
 export const commandBuilders = [
   new SlashCommandBuilder()
     .setName("reishou-check")
@@ -112,14 +100,10 @@ export const commandBuilders = [
     ),
 ];
 
-// ------------------
 // 📤 登録用 JSON
-// ------------------
 export const commandData = commandBuilders.map((b) => b.toJSON());
 
-// ------------------
 // 🎛️ ディスパッチ
-// ------------------
 export async function handleCommand(
   interaction: ChatInputCommandInteraction,
   store: Store,
@@ -144,9 +128,7 @@ export async function handleCommand(
   }
 }
 
-// --------------------------------------------------
 // 👤 本人にだけ見える返信 (メンションは発火させない)
-// --------------------------------------------------
 async function replyEphemeral(
   interaction: ChatInputCommandInteraction,
   content: string,
@@ -154,9 +136,7 @@ async function replyEphemeral(
   await interaction.reply({ content, ephemeral: true, allowedMentions: { parse: [] } });
 }
 
-// ------------------------------------------
 // 🔍 /reishou-check: セルフチェック (無記録)
-// ------------------------------------------
 async function handleCheck(interaction: ChatInputCommandInteraction, store: Store): Promise<void> {
   const text = interaction.options.getString("text", true);
   const customs = interaction.guildId
@@ -165,18 +145,14 @@ async function handleCheck(interaction: ChatInputCommandInteraction, store: Stor
         .map((p) => ({ phrase: p.phrase, weight: p.weight }))
     : [];
   const result = analyze(text, customs);
-  // ------------------------------------------------------------
-  // 他人の文を入れても相手へ通知は飛ばない。結果は本人だけが見て、記録も残らない
-  // ------------------------------------------------------------
+  // 📨 他人の文を入れても相手へ通知は飛ばない。結果は本人だけが見て、記録も残らない
   await replyEphemeral(
     interaction,
     `${formatDetection(result)}\n\nこの結果はあなただけに見えています。記録はされません。`,
   );
 }
 
-// ----------------------------------
 // 📊 /reishou-server: 匿名集計の表示
-// ----------------------------------
 async function handleServer(interaction: ChatInputCommandInteraction, store: Store): Promise<void> {
   if (!interaction.guildId) return replyEphemeral(interaction, "サーバー内で実行してください。");
   const cfg = store.configFor(interaction.guildId);
@@ -196,9 +172,7 @@ async function handleServer(interaction: ChatInputCommandInteraction, store: Sto
   await replyEphemeral(interaction, lines.join("\n"));
 }
 
-// ---------------------------------------------------------
 // ⚙️ /reishou-config: 設定の表示 (全員) と変更 (管理者のみ)
-// ---------------------------------------------------------
 async function handleConfig(interaction: ChatInputCommandInteraction, store: Store): Promise<void> {
   if (!interaction.guildId) return replyEphemeral(interaction, "サーバー内で実行してください。");
   const threshold = interaction.options.getInteger("threshold");
@@ -229,9 +203,7 @@ async function handleConfig(interaction: ChatInputCommandInteraction, store: Sto
   );
 }
 
-// ------------------------------------------------------------
 // 🚪 /reishou-optout / /reishou-optin: 本人通知からの離脱と復帰
-// ------------------------------------------------------------
 async function handleOptOut(interaction: ChatInputCommandInteraction, store: Store): Promise<void> {
   if (!interaction.guildId) return replyEphemeral(interaction, "サーバー内で実行してください。");
   const added = store.addOptOut(interaction.guildId, interaction.user.id);
@@ -254,17 +226,13 @@ async function handleOptIn(interaction: ChatInputCommandInteraction, store: Stor
   );
 }
 
-// -------------------------
 // 📖 辞書の追加・一覧・削除
-// -------------------------
 async function handleDictAdd(
   interaction: ChatInputCommandInteraction,
   store: Store,
 ): Promise<void> {
-  // ------------------------------------------------------------
-  // 辞書はサーバー全体の判定に効くため管理者限定。個人を狙った語句登録の
+  // 📌 辞書はサーバー全体の判定に効くため管理者限定。個人を狙った語句登録の
   // 転用を防ぐ意味もある
-  // ------------------------------------------------------------
   if (!canManageGuild(interaction)) {
     return replyEphemeral(
       interaction,

@@ -1,4 +1,3 @@
-// ============================================================
 // 💾 状態ストア (JSON ファイル永続化)
 // 📝 保持するのは次のものだけ:
 // - サーバー設定 (本人通知の有効/無効と検出ライン)
@@ -9,67 +8,48 @@
 // 🚫 個人別の検出統計は保存しない。誰が何回検出されたかという記録自体が
 // ラベル付けになり、晒しに転用され得るため (設計原則)。
 // 💾 書き込みは tmp ファイルへ書いてから rename する原子的方式。
-// ============================================================
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { DEFAULT_THRESHOLD, MAX_CUSTOM_WEIGHT } from "./detector.js";
 
-// ------------------
 // 📐 状態の形
-// ------------------
 export interface GuildConfig {
-  // ---------------------------------------------
-  // 本人通知 (既定は無効、管理者が明示的に有効化)
-  // ---------------------------------------------
+  // 📨 本人通知 (既定は無効、管理者が明示的に有効化)
   selfNotify: boolean;
-  // ----------------------------
-  // 0〜100。この値以上で通知対象
-  // ----------------------------
+  // 📨 0〜100。この値以上で通知対象
   threshold: number;
 }
 
 export interface ServerAggregate {
-  // -------------------------------------------
-  // 本人通知で検出された件数 (サーバー全体のみ)
-  // -------------------------------------------
+  // 📨 本人通知で検出された件数 (サーバー全体のみ)
   count: number;
   totalScore: number;
 }
 
 export interface CustomPhraseEntry {
-  // ------------------
-  // "c<連番>"
-  // ------------------
+  // 📌 "c<連番>"
   id: string;
   guildId: string;
   phrase: string;
   weight: number;
   addedBy: string;
   addedById: string;
-  // ------------------
-  // ISO 8601
-  // ------------------
+  // 📌 ISO 8601
   addedAt: string;
 }
 
 export interface State {
   guildConfigs: Record<string, GuildConfig>;
   serverStats: Record<string, ServerAggregate>;
-  // ------------------------------
-  // guildId -> 除外するユーザー ID
-  // ------------------------------
+  // 🎨 guildId -> 除外するユーザー ID
   optOuts: Record<string, string[]>;
   customPhrases: CustomPhraseEntry[];
-  // ---------------------
-  // guildId -> 申告の累計
-  // ---------------------
+  // 🎨 guildId -> 申告の累計
   falsePositives: Record<string, number>;
   nextPhraseSeq: number;
 }
 
-// ------------------
 // 📦 空の状態
-// ------------------
 export function emptyState(): State {
   return {
     guildConfigs: {},
@@ -81,21 +61,15 @@ export function emptyState(): State {
   };
 }
 
-// ------------------------------------------------------
 // ⚙️ 未設定サーバーの既定設定 (本人通知は無効から始める)
-// ------------------------------------------------------
 export function defaultGuildConfig(): GuildConfig {
   return { selfNotify: false, threshold: DEFAULT_THRESHOLD };
 }
 
-// --------------------------------------------------
 // 📖 1 サーバーあたりの辞書の上限 (状態の肥大化防止)
-// --------------------------------------------------
 export const MAX_CUSTOM_PHRASES_PER_GUILD = 50;
 
-// -------------------------------------------
 // 🔍 読み込んだ JSON の検証と旧形式からの移行
-// -------------------------------------------
 function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);
 }
@@ -104,13 +78,11 @@ function isStringArray(v: unknown): v is string[] {
   return Array.isArray(v) && v.every((x) => typeof x === "string");
 }
 
-// ------------------------------------------------------------
 // 🔍 パース済み JSON を State として検証する。不正なら null。
 // v0.1.x の旧形式が来た場合の移行規則:
 // - 旧 guildConfigs.enabled (常時監視) は引き継がない。selfNotify は
 // 必ず false から始め、threshold だけを引き継ぐ。
 // - 旧 stats (個人別統計) は読み込まずに破棄する。
-// ------------------------------------------------------------
 export function validateState(parsed: unknown): State | null {
   if (!isRecord(parsed)) return null;
   const state = emptyState();
@@ -123,9 +95,7 @@ export function validateState(parsed: unknown): State | null {
       if (typeof cfg.selfNotify === "boolean" && typeof cfg.threshold === "number") {
         state.guildConfigs[guildId] = { selfNotify: cfg.selfNotify, threshold: cfg.threshold };
       } else if (typeof cfg.threshold === "number") {
-        // ---------------------------------------------
-        // 旧形式 (threshold のみ): 通知は無効から始める
-        // ---------------------------------------------
+        // 📨 旧形式 (threshold のみ): 通知は無効から始める
         state.guildConfigs[guildId] = { selfNotify: false, threshold: cfg.threshold };
       } else if (typeof cfg.enabled === "boolean") {
         state.guildConfigs[guildId] = { selfNotify: false, threshold: DEFAULT_THRESHOLD };
@@ -194,9 +164,7 @@ export function validateState(parsed: unknown): State | null {
   return state;
 }
 
-// ------------------
 // 💾 Store 本体
-// ------------------
 export class Store {
   private state: State;
   private readonly path: string;
@@ -210,9 +178,7 @@ export class Store {
       if (validated === null) throw new Error("状態ファイルの型が不正です");
       this.state = validated;
     } catch (err) {
-      // ------------------------------------------------------------
       // 💥 破損していても Bot は止めない: 元ファイルを退避して空で起動する
-      // ------------------------------------------------------------
       const backupPath = `${path}.corrupt-${Date.now()}`;
       const detail = err instanceof Error ? err.message : String(err);
       try {
@@ -233,9 +199,7 @@ export class Store {
     return this.state;
   }
 
-  // ----------------------------------
   // 💾 tmp + rename で原子的に書き出す
-  // ----------------------------------
   save(): void {
     mkdirSync(dirname(this.path), { recursive: true });
     const tmp = `${this.path}.tmp`;
@@ -243,9 +207,7 @@ export class Store {
     renameSync(tmp, this.path);
   }
 
-  // ------------------
   // ⚙️ サーバー設定
-  // ------------------
   configFor(guildId: string): GuildConfig {
     return this.state.guildConfigs[guildId] ?? defaultGuildConfig();
   }
@@ -265,9 +227,7 @@ export class Store {
     return cfg;
   }
 
-  // ----------------------------------------
   // 📊 匿名集計 (個人の内訳は構造上持たない)
-  // ----------------------------------------
   recordAggregate(guildId: string, score: number): ServerAggregate {
     const cur: ServerAggregate = this.state.serverStats[guildId] ?? { count: 0, totalScore: 0 };
     cur.count += 1;
@@ -281,9 +241,7 @@ export class Store {
     return this.state.serverStats[guildId] ?? { count: 0, totalScore: 0 };
   }
 
-  // ------------------
   // 🚪 オプトアウト
-  // ------------------
   isOptedOut(guildId: string, userId: string): boolean {
     return this.state.optOuts[guildId]?.includes(userId) ?? false;
   }
@@ -306,9 +264,7 @@ export class Store {
     return true;
   }
 
-  // -------------------
   // 📖 サーバー専用辞書
-  // -------------------
   phrasesForGuild(guildId: string): CustomPhraseEntry[] {
     return this.state.customPhrases.filter((p) => p.guildId === guildId);
   }
@@ -332,9 +288,7 @@ export class Store {
     return entry;
   }
 
-  // ------------------------------------------------------------
-  // ID でも語句の完全一致でも削除できる。消せたらそのエントリ、なければ null
-  // ------------------------------------------------------------
+  // 📌 ID でも語句の完全一致でも削除できる。消せたらそのエントリ、なければ null
   removePhrase(guildId: string, query: string): CustomPhraseEntry | null {
     const index = this.state.customPhrases.findIndex(
       (p) => p.guildId === guildId && (p.id === query || p.phrase === query),
@@ -345,9 +299,7 @@ export class Store {
     return removed;
   }
 
-  // ------------------------
   // 🚩 誤判定申告 (件数だけ)
-  // ------------------------
   recordFalsePositive(guildId: string): number {
     const next = (this.state.falsePositives[guildId] ?? 0) + 1;
     this.state.falsePositives[guildId] = next;

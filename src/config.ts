@@ -1,19 +1,13 @@
-// =============================
 // ⚙️ 環境変数からの設定読み込み
-// =============================
 export interface Config {
   token: string;
   clientId: string;
-  // ----------------------------------------
-  // 開発用: 指定時のみそのサーバーへ即時登録
-  // ----------------------------------------
+  // 📌 開発用: 指定時のみそのサーバーへ即時登録
   guildId: string | null;
   statePath: string;
 }
 
-// -------------------------------------------------
 // 🔑 必須項目を取り出す。未設定・空なら起動を止める
-// -------------------------------------------------
 function mustHave(name: string): string {
   const value = process.env[name]?.trim();
   if (!value) {
@@ -22,9 +16,7 @@ function mustHave(name: string): string {
   return value;
 }
 
-// ---------------------------------------
 // ⚙️ プロセス環境から Config を組み立てる
-// ---------------------------------------
 export function loadConfig(): Config {
   const guildId = process.env.GUILD_ID?.trim();
   return {
