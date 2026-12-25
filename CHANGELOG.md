@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+- イシュー・プルリクエスト運用を全リポジトリ共通の形へ統一した（小さい話題ごとにイシューを一つ作成し、節目ごとにメモコメントを残す。イシューテンプレート3種、PRテンプレート、ラベル体系、CONTRIBUTINGの明記）。
+
 - ドキュメントを英日二本立てにした: `README.md`（英語）/ `README.ja.md`（日本語）、`CONTRIBUTING.md`（英語）/ `CONTRIBUTING.ja.md`（日本語）、`SECURITY.md`（英語）/ `SECURITY.ja.md`（日本語）とし、各冒頭に言語切替リンクを付けた。あわせて README の Node.js 表記（20+→22 以上 27 未満）と `npm ci`、ライセンス節を実態へ是正した
 
 - CI: Node 22 / 24 / 26（engines `>=22 <27` の下限〜上限）と Windows で
