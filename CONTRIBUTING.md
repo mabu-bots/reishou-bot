@@ -1,22 +1,28 @@
 # Contributing
 
-このリポジトリは、制作者の全リポジトリで共通の開発フローに従います。
+[English](CONTRIBUTING.md) | [日本語](CONTRIBUTING.ja.md)
 
-## 開発の流れ
+This repository follows the development flow shared across the author's
+repositories.
 
-1. **まず Issue を立てる。** すべての変更は Issue から始める。
-   Issue テンプレートを使い、目的・作業内容・完了条件を書く。
-2. **main からブランチを切る。** 名前は `<type>/<issue番号>-<slug>` とする。
-   例: `feat/12-add-command`、`fix/9-state-migration`、`docs/3-readme`。
-3. **実装とテスト。** ローカルでビルドとテストを実行し、両方が通る状態にする。
-4. **Pull Request を出す。** PR テンプレートを埋め、`Closes #<番号>` で
-   Issue と紐付ける。
-5. **マージは "Rebase and merge"** で main の履歴を直線に保ち、
-   マージ後はブランチを削除する。
+## Development flow
 
-## コミットメッセージ
+1. **Open an issue first.** Every change starts from an issue. Use the
+   issue template and write the purpose, the work to do, and the definition
+   of done.
+2. **Branch from `main`.** Name branches `<type>/<issue-number>-<slug>`.
+   Examples: `feat/12-add-command`, `fix/9-state-migration`,
+   `docs/3-readme`.
+3. **Implement and test.** Build and run the tests locally, and keep both
+   passing.
+4. **Open a pull request.** Fill in the PR template and link the issue with
+   `Closes #<number>`.
+5. **Merge with "Rebase and merge"** to keep `main` linear, and delete the
+   branch after merging.
 
-Conventional Commits（件名は英語）で書く。
+## Commit messages
+
+Write Conventional Commits (subject in English).
 
 ```
 feat: add self-check command
@@ -24,9 +30,9 @@ fix: migrate legacy guild config on load
 docs: document the self-notify design decision
 ```
 
-使う type: `feat` / `fix` / `docs` / `test` / `chore` / `refactor`。
+Types used: `feat` / `fix` / `docs` / `test` / `chore` / `refactor`.
 
-## リリース
+## Releases
 
-main 上でバージョンを上げてコミットし、`vX.Y.Z` のタグを打つ。
-GitHub Release はリリースノートのみ（バイナリは添付しない）。
+Bump the version on `main`, commit, and tag `vX.Y.Z`. The GitHub Release
+contains release notes only (no binaries attached).

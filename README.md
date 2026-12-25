@@ -1,180 +1,214 @@
-# 🥶 冷笑検出 Bot（reishou-bot）
+# 🥶 Reishou Detector Bot (reishou-bot)
 
-自分の発言が「冷笑っぽく見えるかもしれない」かを、送る前・送った後に
-自分で確かめるための Discord Bot です。
-突き放し・嘲笑・皮肉・煽りといった冷笑要素をルールベースでスコア化します。
+[English](README.md) | [日本語](README.ja.md)
 
-| 項目       | 内容                                     |
-| ---------- | ---------------------------------------- |
-| バージョン | v1.0.0                                   |
-| 状態       | 未デプロイ（Discord アプリ作成待ち）     |
-| 稼働先     | –                                        |
-| 実装       | TypeScript（Node.js 20+、discord.js 14） |
-| 更新履歴   | [CHANGELOG.md](CHANGELOG.md)             |
+A Discord bot for checking yourself — before or after sending — whether your
+own message might come across as "reishou" (cold, sneering, dismissive).
+It scores dismissiveness, mockery, sarcasm, and provocation with a
+rule-based engine.
 
-## 📖 概要
+Note: the bot's user-facing messages and the detection dictionary are in
+Japanese; the examples below are Japanese sentences.
 
-- **主機能はセルフチェック**です。`/reishou-check` に自分の文を入れると
-  冷笑度（0〜100）と理由が返ります。結果は実行した本人にだけ見え、
-  記録もされません。
-- **判定はルールベースで決定的**です。同じ文には必ず同じスコアを返し、
-  理由（どの要素が何点か）を必ず表示します。LLM は使っていません。
-- スコアの内訳は 5 カテゴリ（突き放し / 嘲笑 / 皮肉 / 煽り / 態度）の
-  一致 + 構造ボーナス（短文での突き放し、カテゴリ横断の相乗）−
-  和らげ要素（お祝い・感謝・応援がある文は減点）です。
-- 「笑」「草」単体では検出ラインに届きません。他の冷笑要素と重なった
-  ときにスコアが伸びる設計です。
+| Item           | Detail                                             |
+| -------------- | -------------------------------------------------- |
+| Version        | v1.0.0                                             |
+| Status         | Not deployed (waiting on Discord app creation)     |
+| Hosted at      | –                                                  |
+| Implementation | TypeScript (Node.js >= 22 and < 27, discord.js 14) |
+| Changelog      | [CHANGELOG.md](CHANGELOG.md)                       |
 
-判定例（実測）:
+## 📖 Overview
 
-| 文                             | 冷笑度 | 判定     |
-| ------------------------------ | ------ | -------- |
-| はいはい、すごいすごい笑       | 84     | 大冷笑   |
-| で？                           | 60     | 冷笑     |
-| 知らんけど草                   | 54     | 微冷笑   |
-| それめっちゃ面白い笑           | 10     | 冷笑なし |
-| 合格おめでとう！本当にすごいね | 0      | 冷笑なし |
+- **The main feature is self-checking.** Put your own sentence into
+  `/reishou-check` and it returns a reishou score (0-100) with reasons. The
+  result is visible only to you and is not recorded.
+- **Detection is rule-based and deterministic.** The same sentence always
+  gets the same score, and the reasons (which elements scored how much) are
+  always shown. No LLM is used.
+- The score is the sum of matches in 5 categories (dismissive / mockery /
+  sarcasm / provocation / attitude) plus structural bonuses (dismissiveness
+  in a short sentence, cross-category synergy), minus softening elements
+  (sentences with congratulations, gratitude, or encouragement score lower).
+- 「笑」or「草」(laughter markers) alone do not reach the detection line.
+  The design makes the score grow when they combine with other reishou
+  elements.
 
-この表はテストでゴールデンとして固定しています
-（`tests/detector.test.ts`）。ルールや重みを変えると表とテストが
-同時に落ちるため、乖離に気付けます。
+Example scores (measured):
 
-## 🧭 設計原則
+| Sentence                       | Score | Verdict |
+| ------------------------------ | ----- | ------- |
+| はいはい、すごいすごい笑       | 84    | Strong  |
+| で？                           | 60    | Reishou |
+| 知らんけど草                   | 54    | Slight  |
+| それめっちゃ面白い笑           | 10    | None    |
+| 合格おめでとう！本当にすごいね | 0     | None    |
 
-この Bot は、制作者の設計思想（「悪用によって歪みが出るものは作らない」
-「嫌だと思われても直さないのはいじめと変わらない」「悪意への対策として
-全体を監視に近づけるのは、使う人全員への負担になる」）に基づき、
-v0.2.0 で設計を根本から見直しました。v0.1.0 にあった「全メッセージを
-監視して公開で指摘し、個人ランキングを出す」形は、この思想に反するため
-廃止しています。
+This table is pinned as a golden test (`tests/detector.test.ts`). Changing
+rules or weights makes the table and the test fail together, so divergence
+is noticed.
 
-1. **監視を既定にしない**: メッセージの自動判定（本人通知）は既定で無効。
-   サーバー管理者が明示的に有効化した場合だけ動きます。
-2. **晒さない**: 公開のリアクション・返信はしません。通知がある場合も、
-   投稿者本人への DM だけです。他のメンバーには結果が見えません。
-3. **ラベルを残さない**: 個人別の検出記録は保存しません。残るのは
-   サーバー全体の匿名集計（件数・平均）と誤判定申告の件数だけです。
-4. **自分のために使う道具にする**: 判定は本人のセルフチェックと
-   本人への通知のためだけに使います。他人を指定して判定する
-   コマンドはありません。他人の文をセルフチェックに入力しても、
-   相手に通知されることはありません。
-5. **いつでも離脱できる**: 本人通知は `/reishou-optout` で即座に
-   除外でき、`/reishou-optin` で戻せます。除外の意思を守るための
-   一覧だけは保存します。
-6. **辞書を悪用させない**: サーバー専用辞書の追加・削除は管理者のみ。
-   特定の個人を狙った語句登録のような転用を想定しません。
+## 🧭 Design principles
 
-## ✨ 機能
+This bot is based on the author's design philosophy ("do not build things
+that get distorted by misuse", "not fixing something even when told it is
+unpleasant is no different from bullying", "moving toward monitoring
+everyone as a countermeasure against malice burdens all users"), and its
+design was fundamentally rethought in v0.2.0. The v0.1.0 form — "monitor
+all messages, call people out publicly, and publish per-person rankings" —
+was abolished because it conflicts with that philosophy.
 
-- **セルフチェック**（`/reishou-check`）: 結果は本人だけに表示、無記録。
-- **本人通知**（任意・既定無効）: 管理者が有効化したサーバーでのみ、
-  ライン（既定 60）を超えた投稿について投稿者本人へ DM で知らせます。
-  DM には誤判定申告ボタンが付き、クールダウンは 10 分です。
-  DM が閉じられている場合は何もしません（公開チャンネルへは出しません）。
-- **匿名集計**（`/reishou-server`）: サーバー全体の件数・平均だけを表示。
-  個人の内訳は構造上存在しません。
-- **サーバー専用辞書**: 管理者が語句と重みを登録でき、判定に反映されます。
+1. **No monitoring by default**: automatic message scoring (self
+   notification) is disabled by default. It only runs when a server admin
+   explicitly enables it.
+2. **No public shaming**: no public reactions or replies. When there is a
+   notification, it is a DM to the author only. Other members never see the
+   result.
+3. **No labels left behind**: per-person detection records are not stored.
+   Only server-wide anonymous aggregates (counts and averages) and the count
+   of false-positive reports remain.
+4. **A tool for yourself**: scoring is used only for your own self-checks
+   and notifications to yourself. There is no command to score someone
+   else. Even if you paste someone else's sentence into the self-check, they
+   are never notified.
+5. **Leave at any time**: self notifications can be opted out of instantly
+   with `/reishou-optout` and rejoined with `/reishou-optin`. Only the list
+   needed to honor the opt-out is stored.
+6. **Do not let the dictionary be abused**: adding/removing entries in the
+   server dictionary is admin-only. Uses such as registering phrases to
+   target a specific person are not intended.
 
-## 📝 コマンド
+## ✨ Features
 
-| コマンド                                    | 権限                        | 内容                                                             |
-| ------------------------------------------- | --------------------------- | ---------------------------------------------------------------- |
-| `/reishou-check <text>`                     | 全員                        | 自分の文の冷笑度をセルフチェック（結果は本人だけに表示・無記録） |
-| `/reishou-server`                           | 全員                        | サーバー全体の匿名集計と設定状況（本人だけに表示）               |
-| `/reishou-config [threshold] [self-notify]` | 表示は全員 / 変更は管理者   | 本人通知のラインと有効/無効の表示・変更                          |
-| `/reishou-optout`                           | 全員                        | 本人通知から自分を除外する                                       |
-| `/reishou-optin`                            | 全員                        | 本人通知の除外を解除する                                         |
-| `/reishou-dict-add <phrase> [weight]`       | サーバー管理（ManageGuild） | サーバー専用辞書に語句を追加（重み 1〜40、既定 20、上限 50 件）  |
-| `/reishou-dict-list`                        | 全員                        | サーバー専用辞書の一覧（本人だけに表示）                         |
-| `/reishou-dict-remove <text>`               | サーバー管理（ManageGuild） | 辞書から削除。本文（完全一致）または ID で指定                   |
+- **Self-check** (`/reishou-check`): result shown only to you, not recorded.
+- **Self notification** (optional, disabled by default): only in servers
+  where an admin has enabled it, posts scoring over the line (default 60)
+  are reported to the author by DM. The DM has a false-positive report
+  button, and the cooldown is 10 minutes. If DMs are closed, nothing
+  happens (nothing is posted to public channels).
+- **Anonymous aggregates** (`/reishou-server`): shows only server-wide counts
+  and averages. Per-person breakdowns structurally do not exist.
+- **Server dictionary**: admins can register phrases and weights, which are
+  reflected in scoring.
 
-## 🚀 セットアップ
+## 📝 Commands
 
-Discord 側の設定:
+| Command                                     | Permission                     | Description                                                                     |
+| ------------------------------------------- | ------------------------------ | ------------------------------------------------------------------------------- |
+| `/reishou-check <text>`                     | Everyone                       | Self-check your sentence's reishou score (visible only to you, not recorded)    |
+| `/reishou-server`                           | Everyone                       | Server-wide anonymous aggregates and settings (visible only to you)             |
+| `/reishou-config [threshold] [self-notify]` | View: everyone / change: admin | View/change the self-notification line and on/off                               |
+| `/reishou-optout`                           | Everyone                       | Opt yourself out of self notifications                                          |
+| `/reishou-optin`                            | Everyone                       | Cancel your self-notification opt-out                                           |
+| `/reishou-dict-add <phrase> [weight]`       | Manage Guild                   | Add a phrase to the server dictionary (weight 1-40, default 20, max 50 entries) |
+| `/reishou-dict-list`                        | Everyone                       | List the server dictionary (visible only to you)                                |
+| `/reishou-dict-remove <text>`               | Manage Guild                   | Remove from the dictionary, by exact text or ID                                 |
 
-1. [Discord 開発者ポータル](https://discord.com/developers/applications) で
-   アプリケーションを作成し、Bot を追加します。
-2. **Bot タブで Privileged Gateway Intents の「Message Content Intent」を
-   有効化してください。** 本人通知のためにメッセージ本文を読む必要が
-   あるためです（「判断記録」も参照）。セルフチェックだけを使う場合でも、
-   現在の実装はこの Intent を要求します。
-3. Bot をサーバーへ招待します。スコープは `bot` と `applications.commands`、
-   権限は「チャンネルを見る」「メッセージを送信」「メッセージ履歴を読む」
-   があれば十分です（リアクション権限は不要になりました）。
+## 🚀 Setup
 
-環境変数（`.env.example` を `.env` にコピーして設定）:
+Discord-side setup:
 
-| 変数            | 必須 | 内容                                                     |
-| --------------- | ---- | -------------------------------------------------------- |
-| `DISCORD_TOKEN` | ✅   | Bot のトークン                                           |
-| `CLIENT_ID`     | ✅   | アプリケーションのクライアント ID                        |
-| `GUILD_ID`      | –    | 設定するとそのサーバーにだけコマンドを即時登録（開発用） |
-| `STATE_PATH`    | –    | 状態ファイルのパス（既定 `data/state.json`）             |
+1. Create an application in the
+   [Discord Developer Portal](https://discord.com/developers/applications)
+   and add a bot.
+2. **In the Bot tab, enable "Message Content Intent" under Privileged
+   Gateway Intents.** Reading message bodies is needed for self
+   notifications (see also "Decision record"). Even if you only use the
+   self-check, the current implementation requires this intent.
+3. Invite the bot to your server. Scopes are `bot` and
+   `applications.commands`; the permissions View Channel, Send Messages,
+   and Read Message History are sufficient (reaction permission is no
+   longer needed).
 
-起動（コマンドは起動時に自動登録されます）:
+Environment variables (copy `.env.example` to `.env` and configure):
+
+| Variable        | Required | Description                                                              |
+| --------------- | -------- | ------------------------------------------------------------------------ |
+| `DISCORD_TOKEN` | ✅       | Bot token                                                                |
+| `CLIENT_ID`     | ✅       | Application client ID                                                    |
+| `GUILD_ID`      | –        | When set, registers commands instantly to that server only (development) |
+| `STATE_PATH`    | –        | State file path (default `data/state.json`)                              |
+
+Start (commands are registered automatically at startup):
 
 ```bash
-npm install
+npm ci
 npm run build
 npm start
 ```
 
-## 🔄 運用
+## 🔄 Operations
 
-pm2 での常駐:
+Running under pm2:
 
 ```bash
 pm2 start ecosystem.config.cjs
-pm2 startup   # 表示されたコマンドを実行
+pm2 startup   # run the command it prints
 pm2 save
 ```
 
-保存データ:
+Stored data:
 
-- 状態（サーバー設定・匿名集計・オプトアウト一覧・カスタム辞書・
-  誤判定申告件数）は `data/state.json` に保存します。
-  詳細は「仕様メモ」を参照。
+- State (server settings, anonymous aggregates, opt-out list, custom
+  dictionary, false-positive report count) is stored in `data/state.json`.
+  See "Specification notes" for details.
 
-## 🧪 テスト
+## 🧪 Tests
 
 ```bash
-./build.sh      # 依存解決 + ビルド + 単体テスト（検出エンジン / ストア / コマンド定義 / ウォッチドッグ）
+./build.sh      # dependency resolution + build + unit tests (detection engine / store / command definitions / watchdog)
 ```
 
-テストは 42 件（v1.0.0 時点。うち 5 件は README の判定例のゴールデン）。
+There are 42 tests (as of v1.0.0; 5 of them are the README example goldens).
 
-## 📁 ファイル構成
+## 📁 File layout
 
-| パス                     | 役割                                   |
-| ------------------------ | -------------------------------------- |
-| `src/`                   | 本体（検出エンジン、コマンド、ストア） |
-| `tests/`                 | 単体テスト                             |
-| `data/`                  | 状態ファイルの保存先（実行時に生成）   |
-| `ecosystem.config.cjs`   | pm2 の起動定義                         |
-| `build.sh` / `build.bat` | ワンコマンドビルド（テスト込み）       |
+| Path                     | Role                                        |
+| ------------------------ | ------------------------------------------- |
+| `src/`                   | The bot (detection engine, commands, store) |
+| `tests/`                 | Unit tests                                  |
+| `data/`                  | State file directory (created at runtime)   |
+| `ecosystem.config.cjs`   | pm2 process definition                      |
+| `build.sh` / `build.bat` | One-command build (including tests)         |
 
-## 📋 仕様メモ
+## 📋 Specification notes
 
-- 状態の書き込みは tmp ファイル + rename で原子的に行い、破損時は
-  元ファイルを退避して空の状態で起動します。
-- **メッセージ本文は保存しません。** 保存するのはサーバー全体の
-  匿名集計、辞書に追加された語句、誤判定申告の件数、そして本人通知の
-  除外を守るためのオプトアウト一覧だけです。実行ログにも本文は
-  出さず、本人通知のログではユーザー ID も出しません（anonymous 表記）。
-- v0.1.x の状態ファイルは自動で移行します。旧設定の threshold は
-  引き継ぎますが、旧「常時監視の有効化」は引き継がず本人通知は
-  無効から始まります。旧の個人別統計は読み込まずに破棄します。
-- Bot の全送信でメンションは発火しない設定（`allowedMentions: { parse: [] }`）
-  にし、辞書へのメンション記法（`@everyone` 等）の登録も拒否します。
+- State writes are atomic (tmp file + rename); on corruption, the original
+  file is set aside and the bot starts with empty state.
+- **Message bodies are not stored.** What is stored is only server-wide
+  anonymous aggregates, phrases added to the dictionary, the
+  false-positive report count, and the opt-out list needed to honor
+  self-notification opt-outs. Execution logs do not include bodies either,
+  and self-notification logs do not include user IDs (shown as anonymous).
+- v0.1.x state files are migrated automatically. The old threshold setting
+  is carried over, but the old "always-on monitoring enabled" flag is not;
+  self notification starts disabled. Old per-person statistics are not read
+  and are discarded.
+- All sends by the bot disable mention pings
+  (`allowedMentions: { parse: [] }`), and registering mention syntax
+  (`@everyone` etc.) in the dictionary is rejected.
 
-## 🧭 判断記録
+## 🧭 Decision record
 
-設計判断の記録は [DESIGN.md](DESIGN.md) に集約しています
-（旧版から引き継いだ判断と、v1.0.0 再作成時の判断の両方）。
+Design decisions are collected in [DESIGN.md](DESIGN.md) (both those
+inherited from the previous version and those made when recreating it as
+v1.0.0).
 
-## ⚠️ 注意
+## 📚 Related documents
 
-- この Bot は「自分の表現を自分で見直す」ための道具です。他人を
-  判定・指摘・順位付けする用途には使わないでください。そのための
-  機能は意図的に用意していません。
-- 未検証: 実サーバーでの稼働（Discord アプリ作成と .env 設定後に確認する）。
+- Design decisions: [DESIGN.md](DESIGN.md) (Japanese)
+- Changelog: [CHANGELOG.md](CHANGELOG.md)
+- Contributing: [CONTRIBUTING.md](CONTRIBUTING.md)
+- Security: [SECURITY.md](SECURITY.md)
+
+## ⚖️ License
+
+MIT ([LICENSE](LICENSE)).
+
+## ⚠️ Notes
+
+- This bot is a tool for reviewing your own expression. Do not use it to
+  judge, call out, or rank other people. Features for that are deliberately
+  not provided.
+- Unverified: operation in a real server (to be confirmed after creating the
+  Discord app and configuring `.env`).
