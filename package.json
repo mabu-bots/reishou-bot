@@ -21,7 +21,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "check": "node scripts/check-boundaries.mjs && node scripts/check-public.mjs --history"
+    "check": "node scripts/check-boundaries.mjs && node scripts/check-public.mjs --history",
+    "audit": "npm audit --audit-level=high"
   },
   "type": "module",
   "version": "1.0.0",
