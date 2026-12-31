@@ -198,8 +198,8 @@ v1.0.0).
 
 - Design decisions: [DESIGN.md](DESIGN.md) (Japanese)
 - Changelog: [CHANGELOG.md](CHANGELOG.md)
-- Contributing: [CONTRIBUTING.md](CONTRIBUTING.md)
-- Security: [SECURITY.md](SECURITY.md)
+- Contributing: [CONTRIBUTING.en.md](CONTRIBUTING.en.md)
+- Security: [SECURITY.en.md](SECURITY.en.md)
 
 ## ⚖️ License
 

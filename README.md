@@ -178,8 +178,8 @@ pm2 save
 
 - 設計判断: [DESIGN.md](DESIGN.md)
 - 変更履歴: [CHANGELOG.md](CHANGELOG.md)
-- 貢献: [CONTRIBUTING.ja.md](CONTRIBUTING.ja.md)
-- セキュリティ: [SECURITY.ja.md](SECURITY.ja.md)
+- 貢献: [CONTRIBUTING.md](CONTRIBUTING.md)
+- セキュリティ: [SECURITY.md](SECURITY.md)
 
 ## ⚖️ ライセンス
 
